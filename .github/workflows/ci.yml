@@ -193,3 +193,28 @@ jobs:
 
       - name: Audit commit metadata
         run: python -X utf8 "$RUNNER_TEMP/gtaudit/gtaudit.py" git-meta --range HEAD --config .github/gtaudit-policy.json --lang en
+
+  release:
+    name: Publish stable GitHub release
+    if: github.ref == 'refs/tags/v0.1.0'
+    needs: [quality, databases, consumer, minimal, code-audit]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the annotated tag and approved package contents
+        env:
+          APPROVED_SHA: 9473ad9580500ba85ced0c7bb5873ad0c5b55090
+        run: |
+          set -euo pipefail
+          test "$(git cat-file -t refs/tags/v0.1.0)" = tag
+          test "$(git rev-parse 'refs/tags/v0.1.0^{commit}')" = "$GITHUB_SHA"
+          git diff --exit-code "$APPROVED_SHA" "$GITHUB_SHA" -- composer.json src resources examples
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v0.1.0 --verify-tag --title "gouveatech/introspection v0.1.0" --notes-file docs/RELEASE-NOTES-v0.1.0.md

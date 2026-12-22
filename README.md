@@ -4,7 +4,7 @@ The official read-only introspection library of the GouveaTech PHP Framework. It
 
 It is the foundation of the future DevTools MCP server. It contains no MCP server, no model client, no code generation and no remote execution.
 
-Status: **v0.1.0 release candidate**, awaiting independent audit. It is not tagged and not on Packagist yet.
+Status: **stable v0.1.0 prepared for GitHub release**. Packagist registration is pending.
 
 ## What it guarantees
 
@@ -39,7 +39,7 @@ CI proves that the core works with no optional package installed.
 
 ## Installation
 
-The package is not published yet. After the release, install it as a development dependency:
+After the owner registers the package on Packagist, install it as a development dependency:
 
 ~~~sh
 composer require --dev gouveatech/introspection:^0.1.0

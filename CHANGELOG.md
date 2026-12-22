@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. This project follows [Semantic Versioning](https://semver.org/); before 1.0, a minor version may contain breaking changes, which are listed explicitly.
 
-## 0.1.0 — unreleased (release candidate)
+## 0.1.0 — 2026-12-22
 
 First version of the GouveaTech PHP Framework introspection library.
 

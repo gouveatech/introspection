@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-v0.1.0 is a release candidate under independent audit. Once released, security fixes target the latest published stable release. Pre-release candidate commits are not supported versions.
+v0.1.0 is the first stable release. Security fixes target the latest published stable release.
 
 ## Reporting a vulnerability
 
