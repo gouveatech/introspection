@@ -4,7 +4,7 @@ The official read-only introspection library of the GouveaTech PHP Framework. It
 
 It is the foundation of the future DevTools MCP server. It contains no MCP server, no model client, no code generation and no remote execution.
 
-Status: **stable v0.1.0 prepared for GitHub release**. Packagist registration is pending.
+Version: **v0.1.0**. Packagist registration is pending.
 
 ## What it guarantees
 

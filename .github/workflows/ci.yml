@@ -212,8 +212,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git cat-file -t refs/tags/v0.1.0)" = tag
-          test "$(git rev-parse 'refs/tags/v0.1.0^{commit}')" = "$GITHUB_SHA"
-          git diff --exit-code "$APPROVED_SHA" "$GITHUB_SHA" -- composer.json src resources examples
+          tag_commit="$(git rev-parse 'refs/tags/v0.1.0^{commit}')"
+          test "$(git rev-parse HEAD)" = "$tag_commit"
+          git diff --exit-code "$APPROVED_SHA" "$tag_commit" -- composer.json src resources examples
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
