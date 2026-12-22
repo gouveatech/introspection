@@ -8,9 +8,10 @@ use GouveaTech\Introspection\Exception\CrossTenantSnapshotException;
 use GouveaTech\Introspection\Model\Snapshot;
 
 /**
- * Guards hand-overs of snapshots between tenants. A snapshot bound to tenant A is released to a reader in tenant B
- * (or to a reader without a tenant, or the other way round) only when the consumer passes an explicit authorization.
- * The package never stores or caches snapshots; this check is for the consumer's own hand-over points.
+ * Guards accidental hand-overs of trusted in-memory snapshots between tenants. A snapshot bound to tenant A is
+ * released to a reader in tenant B (or to a reader without a tenant, or the other way round) only when the consumer
+ * passes an explicit authorization. This is not an authenticity check: imported snapshots need authenticated storage
+ * or an external signature before their tenant field can be trusted. The package never stores or caches snapshots.
  */
 final class SnapshotAccess
 {

@@ -108,7 +108,7 @@ final class Introspector
     public function snapshot(?Selection $selection = null): Snapshot
     {
         $selection ??= Selection::all();
-        $context = $this->context->context();
+        $context = $this->context->context()->withRedaction($this->redaction);
         $sections = [];
         foreach ($this->collectors as $id => $collector) {
             if ($selection->includes($id, $collector->category())) {

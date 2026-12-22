@@ -64,6 +64,7 @@ final class SnapshotReader
         } catch (JsonException) {
             throw new InvalidSnapshotException('The snapshot document is not valid JSON.');
         }
+        self::assertNoDuplicateJsonObjectKeys($json);
         if (!is_array($document)) {
             throw new InvalidSnapshotException('The snapshot document must be a JSON object.');
         }
@@ -74,23 +75,41 @@ final class SnapshotReader
     /** @param array<mixed> $document */
     public function fromArray(array $document): Snapshot
     {
+        self::assertExactKeys($document, ['schema', 'schema_version', 'generator', 'generated_at', 'structural_hash', 'context', 'sections', 'truncated'], 'snapshot');
         if (($document['schema'] ?? null) !== Version::SNAPSHOT_SCHEMA || ($document['schema_version'] ?? null) !== Version::SNAPSHOT_SCHEMA_VERSION) {
             throw new InvalidSnapshotException('The document is not a gouveatech.introspection.snapshot v1 document.');
         }
-        if (($document['truncated'] ?? false) === true) {
+        if ($document['truncated'] === true) {
             throw new InvalidSnapshotException('The snapshot was truncated when it was exported; export it with larger limits to compare it.');
         }
+        if ($document['truncated'] !== false) {
+            throw new InvalidSnapshotException('The snapshot truncation flag is invalid.');
+        }
+        if (!is_string($document['structural_hash']) || preg_match('/\A[a-f0-9]{64}\z/D', $document['structural_hash']) !== 1) {
+            throw new InvalidSnapshotException('The snapshot structural hash is missing or invalid.');
+        }
         $context = $document['context'] ?? null;
-        if (!is_array($context) || !is_string($context['label'] ?? null)) {
+        if (!is_array($context)) {
             throw new InvalidSnapshotException('The snapshot context is missing or invalid.');
         }
-        $tenant = $context['tenant'] ?? null;
-        $scope = $context['scope_type'] ?? null;
+        self::assertExactKeys($context, ['label', 'tenant', 'scope_type'], 'snapshot context');
+        if (!is_string($context['label'])) {
+            throw new InvalidSnapshotException('The snapshot context is missing or invalid.');
+        }
+        $tenant = $context['tenant'];
+        $scope = $context['scope_type'];
         if (($tenant !== null && !is_string($tenant)) || ($scope !== null && !is_string($scope))) {
             throw new InvalidSnapshotException('The snapshot context is invalid.');
         }
         $generator = $document['generator'] ?? null;
-        $version = is_array($generator) && is_string($generator['version'] ?? null) ? $generator['version'] : '';
+        if (!is_array($generator)) {
+            throw new InvalidSnapshotException('The snapshot generator is missing or invalid.');
+        }
+        self::assertExactKeys($generator, ['name', 'version'], 'snapshot generator');
+        if ($generator['name'] !== Version::PACKAGE_NAME || !is_string($generator['version'])) {
+            throw new InvalidSnapshotException('The snapshot generator is missing or invalid.');
+        }
+        $version = $generator['version'];
         $generatedAt = $document['generated_at'] ?? null;
         if (!is_string($generatedAt)) {
             throw new InvalidSnapshotException('generated_at is missing.');
@@ -107,11 +126,11 @@ final class SnapshotReader
             $read[] = $this->section($section, $normalizer, $redactor, $limiter);
         }
         try {
-            $snapshot = new Snapshot(new SnapshotContext($context['label'], $tenant, $scope), $read, $generatedAt, $version === '' ? '0.0.0' : $version);
-        } catch (\GouveaTech\Introspection\Exception\IntrospectionException $invalid) {
-            throw new InvalidSnapshotException('The snapshot document is invalid: ' . $invalid->getMessage());
+            $snapshot = new Snapshot((new SnapshotContext($context['label'], $tenant, $scope))->withRedaction($this->redaction), $read, $generatedAt, $version);
+        } catch (\GouveaTech\Introspection\Exception\IntrospectionException) {
+            throw new InvalidSnapshotException('The snapshot document is invalid.');
         }
-        if (is_string($document['structural_hash'] ?? null) && !hash_equals($document['structural_hash'], $snapshot->structuralHash())) {
+        if (!hash_equals($document['structural_hash'], $snapshot->structuralHash())) {
             throw new InvalidSnapshotException('The structural hash does not match the document content (edited, re-redacted or produced with other limits).');
         }
 
@@ -120,17 +139,25 @@ final class SnapshotReader
 
     private function section(mixed $section, Normalizer $normalizer, Redactor $redactor, Limiter $limiter): Section
     {
-        if (!is_array($section) || !is_string($section['id'] ?? null) || !is_string($section['category'] ?? null) || !is_string($section['status'] ?? null)) {
+        if (!is_array($section)) {
+            throw new InvalidSnapshotException('Every section needs an id, a category and a status.');
+        }
+        self::assertExactKeys($section, ['id', 'category', 'status', 'data', 'diagnostics'], 'snapshot section');
+        if (!is_string($section['id']) || !is_string($section['category']) || !is_string($section['status'])) {
             throw new InvalidSnapshotException('Every section needs an id, a category and a status.');
         }
         $status = SectionStatus::tryFrom($section['status']) ?? throw new InvalidSnapshotException('A section has an unknown status.');
         $diagnostics = [];
-        $rawDiagnostics = $section['diagnostics'] ?? [];
+        $rawDiagnostics = $section['diagnostics'];
         if (!is_array($rawDiagnostics) || !array_is_list($rawDiagnostics)) {
             throw new InvalidSnapshotException('Section diagnostics must be a list.');
         }
         foreach ($rawDiagnostics as $diagnostic) {
-            if (!is_array($diagnostic) || !is_string($diagnostic['code'] ?? null) || !is_string($diagnostic['message'] ?? null) || !is_string($diagnostic['severity'] ?? null)) {
+            if (!is_array($diagnostic)) {
+                throw new InvalidSnapshotException('A diagnostic is invalid.');
+            }
+            self::assertExactKeys($diagnostic, ['severity', 'code', 'message'], 'snapshot diagnostic');
+            if (!is_string($diagnostic['code']) || !is_string($diagnostic['message']) || !is_string($diagnostic['severity'])) {
                 throw new InvalidSnapshotException('A diagnostic is invalid.');
             }
             $severity = Severity::tryFrom($diagnostic['severity']) ?? throw new InvalidSnapshotException('A diagnostic has an unknown severity.');
@@ -141,16 +168,19 @@ final class SnapshotReader
             $diagnostics[] = new Diagnostic($severity, $diagnostic['code'], is_string($message) ? $message : '[redacted diagnostic message]');
         }
         $data = null;
-        if ($status === SectionStatus::FAILED && ($section['data'] ?? null) !== null) {
+        if ($status === SectionStatus::FAILED && $section['data'] !== null) {
             throw new InvalidSnapshotException('A failed section cannot carry data.');
         }
         if ($status !== SectionStatus::FAILED) {
-            $data = $limiter->apply($redactor->redact($normalizer->normalize(self::markers($section['data'] ?? null, 0))));
+            if ($section['data'] === null) {
+                throw new InvalidSnapshotException('A non-failed section must carry data.');
+            }
+            $data = $limiter->apply($redactor->redact($normalizer->normalize(self::markers($section['data'], 0))));
         }
         try {
             return new Section($section['id'], $section['category'], $status, $data, $diagnostics);
-        } catch (\GouveaTech\Introspection\Exception\IntrospectionException $invalid) {
-            throw new InvalidSnapshotException('A section is invalid: ' . $invalid->getMessage());
+        } catch (\GouveaTech\Introspection\Exception\IntrospectionException) {
+            throw new InvalidSnapshotException('A section is invalid.');
         }
     }
 
@@ -170,12 +200,17 @@ final class SnapshotReader
             if (($status === 'unavailable' || $status === 'redacted') && $keys === ['$status', 'reason'] && is_string($value['reason'])) {
                 return $status === 'unavailable' ? new Unavailable($value['reason']) : new Redacted($value['reason']);
             }
-            if ($status === 'truncated' && is_string($value['limit'] ?? null) && is_int($value['omitted'] ?? null)
-                && array_diff($keys, ['$status', 'limit', 'omitted', 'preview']) === []
-                && (!isset($value['preview']) || is_string($value['preview']))) {
-                $preview = $value['preview'] ?? null;
+            $allowedLimits = ['max_depth', 'max_elements', 'max_output_bytes', 'max_string_bytes', 'max_views'];
+            if ($status === 'truncated' && in_array($keys, [
+                ['$status', 'limit', 'omitted'],
+                ['$status', 'limit', 'omitted', 'preview'],
+            ], true)
+                && is_string($value['limit'] ?? null) && in_array($value['limit'], $allowedLimits, true)
+                && is_int($value['omitted'] ?? null) && $value['omitted'] >= 0
+                && (!array_key_exists('preview', $value) || is_string($value['preview']))) {
+                $preview = array_key_exists('preview', $value) ? $value['preview'] : null;
 
-                return new Truncated($value['limit'], $value['omitted'], is_string($preview) ? $preview : null);
+                return new Truncated($value['limit'], $value['omitted'], $preview);
             }
 
             throw new InvalidSnapshotException('The snapshot contains a malformed marker.');
@@ -186,5 +221,100 @@ final class SnapshotReader
         }
 
         return $result;
+    }
+
+    /**
+     * @param array<array-key, mixed> $value
+     * @param list<string> $expected
+     */
+    private static function assertExactKeys(array $value, array $expected, string $where): void
+    {
+        $actual = array_keys($value);
+        if (count($actual) !== count($expected)) {
+            throw new InvalidSnapshotException('The ' . $where . ' has missing or unknown fields.');
+        }
+        foreach ($actual as $key) {
+            if (!is_string($key) || !in_array($key, $expected, true)) {
+                throw new InvalidSnapshotException('The ' . $where . ' has missing or unknown fields.');
+            }
+        }
+        foreach ($expected as $key) {
+            if (!array_key_exists($key, $value)) {
+                throw new InvalidSnapshotException('The ' . $where . ' has missing or unknown fields.');
+            }
+        }
+    }
+
+    /** Rejects duplicate decoded member names, including names written with different JSON escapes. */
+    private static function assertNoDuplicateJsonObjectKeys(string $json): void
+    {
+        /** @var list<array{type: 'object'|'array', keys: array<string, true>}> $frames */
+        $frames = [];
+        $length = strlen($json);
+
+        for ($offset = 0; $offset < $length; ++$offset) {
+            $character = $json[$offset];
+            if ($character === '{') {
+                $frames[] = ['type' => 'object', 'keys' => []];
+                continue;
+            }
+            if ($character === '[') {
+                $frames[] = ['type' => 'array', 'keys' => []];
+                continue;
+            }
+            if ($character === '}' || $character === ']') {
+                array_pop($frames);
+                continue;
+            }
+            if ($character !== '"') {
+                continue;
+            }
+
+            $start = $offset;
+            $hasEscape = false;
+            $end = $offset + 1;
+            while ($end < $length) {
+                if ($json[$end] === '\\') {
+                    $hasEscape = true;
+                    $end += 2;
+                    continue;
+                }
+                if ($json[$end] === '"') {
+                    break;
+                }
+                ++$end;
+            }
+            if ($end >= $length) {
+                // json_decode already validated the complete document.
+                throw new InvalidSnapshotException('The snapshot document is not valid JSON.');
+            }
+
+            $after = $end + 1;
+            while ($after < $length && in_array($json[$after], [' ', "\t", "\n", "\r"], true)) {
+                ++$after;
+            }
+            $frameIndex = count($frames) - 1;
+            if ($after < $length && $json[$after] === ':' && $frameIndex >= 0 && $frames[$frameIndex]['type'] === 'object') {
+                if ($hasEscape) {
+                    try {
+                        $key = json_decode(substr($json, $start, $end - $start + 1), true, 2, JSON_THROW_ON_ERROR);
+                    } catch (JsonException) {
+                        // json_decode already validated the complete document.
+                        throw new InvalidSnapshotException('The snapshot document is not valid JSON.');
+                    }
+                } else {
+                    $key = substr($json, $start + 1, $end - $start - 1);
+                }
+                if (!is_string($key)) {
+                    throw new InvalidSnapshotException('The snapshot document contains an invalid object key.');
+                }
+                $normalizedKey = "\0" . $key;
+                if (isset($frames[$frameIndex]['keys'][$normalizedKey])) {
+                    throw new InvalidSnapshotException('The snapshot JSON contains duplicate object keys.');
+                }
+                $frames[$frameIndex]['keys'][$normalizedKey] = true;
+            }
+            $offset = $end;
+        }
     }
 }

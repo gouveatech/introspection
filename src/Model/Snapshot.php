@@ -88,7 +88,7 @@ final class Snapshot
                 'category' => $section->category,
                 'status' => $section->status->value,
                 'data' => $section->data,
-                'diagnostics' => array_map(static fn (Diagnostic $d): array => [$d->severity->value, $d->code], $section->diagnostics),
+                'diagnostics' => array_map(static fn (Diagnostic $d): array => [$d->severity->value, $d->code, $d->message], $section->diagnostics),
             ];
         }
 

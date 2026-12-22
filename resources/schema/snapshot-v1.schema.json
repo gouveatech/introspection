@@ -19,7 +19,7 @@
       }
     },
     "generated_at": { "type": "string", "description": "UTC time of the snapshot (ISO 8601, Z). Not part of the structural hash." },
-    "structural_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the canonical JSON of schema, version, label, tenant and sections, before export limits." },
+    "structural_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Unkeyed SHA-256 of canonical schema, version, label, tenant and sections, including diagnostic messages. It detects accidental changes but does not authenticate origin." },
     "context": {
       "type": "object",
       "additionalProperties": false,
@@ -50,7 +50,8 @@
         "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } }
       },
       "allOf": [
-        { "if": { "properties": { "status": { "const": "failed" } } }, "then": { "properties": { "data": { "type": "null" } } } }
+        { "if": { "properties": { "status": { "const": "failed" } } }, "then": { "properties": { "data": { "type": "null" } } } },
+        { "if": { "properties": { "status": { "enum": ["complete", "partial"] } } }, "then": { "properties": { "data": { "not": { "type": "null" } } } } }
       ]
     },
     "diagnostic": {

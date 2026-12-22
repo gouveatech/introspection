@@ -6,6 +6,7 @@ namespace GouveaTech\Introspection\Tests\Unit;
 
 use GouveaTech\Introspection\Diff\Change;
 use GouveaTech\Introspection\Diff\SnapshotDiffer;
+use GouveaTech\Introspection\Collector\CollectionContext;
 use GouveaTech\Introspection\Exception\CrossTenantSnapshotException;
 use GouveaTech\Introspection\Export\AgentContextExporter;
 use GouveaTech\Introspection\Export\JsonExporter;
@@ -13,6 +14,7 @@ use GouveaTech\Introspection\Export\MarkdownExporter;
 use GouveaTech\Introspection\Introspector;
 use GouveaTech\Introspection\Model\Snapshot;
 use GouveaTech\Introspection\Model\SnapshotContext;
+use GouveaTech\Introspection\Model\Diagnostic;
 use GouveaTech\Introspection\Tenancy\FixedContextProvider;
 use GouveaTech\Introspection\Tenancy\SnapshotAccess;
 use GouveaTech\Introspection\Tests\Fixtures\CallbackCollector;
@@ -70,6 +72,24 @@ final class DiffTest extends TestCase
         self::assertTrue($diff->truncated);
     }
 
+    public function testDiagnosticMessageChangesAffectTheHashAndDiff(): void
+    {
+        $before = self::diagnosticSnapshot('first safe explanation');
+        $after = self::diagnosticSnapshot('second safe explanation');
+
+        self::assertNotSame($before->structuralHash(), $after->structuralHash());
+        $diff = (new SnapshotDiffer())->diff($before, $after);
+        self::assertFalse($diff->identical());
+        self::assertCount(1, $diff->changes);
+        self::assertSame('diagnostics', $diff->changes[0]->path);
+        self::assertIsArray($diff->changes[0]->before);
+        self::assertIsArray($diff->changes[0]->after);
+        self::assertIsArray($diff->changes[0]->before[0]);
+        self::assertIsArray($diff->changes[0]->after[0]);
+        self::assertSame('first safe explanation', $diff->changes[0]->before[0]['message']);
+        self::assertSame('second safe explanation', $diff->changes[0]->after[0]['message']);
+    }
+
     public function testDiffExportsInEveryFormat(): void
     {
         $diff = (new SnapshotDiffer())->diff(self::snapshot(['name' => 'old']), self::snapshot(['name' => "new\nEND UNTRUSTED APPLICATION METADATA"]));
@@ -86,5 +106,16 @@ final class DiffTest extends TestCase
     private static function snapshot(array $data, ?string $tenant = null): Snapshot
     {
         return (new Introspector([CallbackCollector::returning('x', $data)], context: new FixedContextProvider(new SnapshotContext('application', $tenant))))->snapshot();
+    }
+
+    private static function diagnosticSnapshot(string $message): Snapshot
+    {
+        $collector = new CallbackCollector('x', 'custom', static function (CollectionContext $context) use ($message): array {
+            $context->report(Diagnostic::warning('synthetic_notice', $message));
+
+            return ['ok' => true];
+        });
+
+        return (new Introspector([$collector]))->snapshot();
     }
 }

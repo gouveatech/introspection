@@ -122,6 +122,16 @@ final class IntrospectorTest extends TestCase
         self::assertSame('2026-01-01T00:00:00Z', $first->toArray()['generated_at']);
     }
 
+    public function testContextLabelIsCleanedAndRedactedBeforeSnapshotCreation(): void
+    {
+        $snapshot = (new Introspector([], context: new FixedContextProvider(new SnapshotContext('password=synthetic-context-secret', scopeType: 'token=synthetic-scope-secret'))))->snapshot();
+
+        self::assertStringNotContainsString('synthetic-context-secret', json_encode($snapshot->toArray(), JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString('synthetic-scope-secret', json_encode($snapshot->toArray(), JSON_THROW_ON_ERROR));
+        self::assertSame('[redacted:credential_assignment]', $snapshot->context->label);
+        self::assertSame('[redacted:credential_assignment]', $snapshot->context->scopeType);
+    }
+
     public function testSuccessiveRunsAndFibersDoNotShareCollectedData(): void
     {
         $counter = 0;

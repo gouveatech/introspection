@@ -67,9 +67,9 @@ final class SnapshotDiffer
         if ($a->status !== $b->status) {
             $this->add(new Change($a->id, 'status', Change::CHANGED, $a->status->value, $b->status->value));
         }
-        $codes = static fn (Section $s): array => array_map(static fn (Diagnostic $d): string => $d->severity->value . ':' . $d->code, $s->diagnostics);
-        if ($codes($a) !== $codes($b)) {
-            $this->add(new Change($a->id, 'diagnostics', Change::CHANGED, $codes($a), $codes($b)));
+        $diagnostics = static fn (Section $s): array => array_map(static fn (Diagnostic $d): array => $d->toArray(), $s->diagnostics);
+        if ($diagnostics($a) !== $diagnostics($b)) {
+            $this->add(new Change($a->id, 'diagnostics', Change::CHANGED, $diagnostics($a), $diagnostics($b)));
         }
         $this->value($a->id, 'data', Tree::toPlain($a->data), Tree::toPlain($b->data));
     }

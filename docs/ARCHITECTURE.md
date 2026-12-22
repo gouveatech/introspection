@@ -78,11 +78,14 @@ Required dependency: PHP only. Each collector imports the classes of the package
 
 - bounds size and depth;
 - validates every field;
+- rejects duplicate object keys, including escaped spellings of the same key;
 - rebuilds markers only from their exact shapes, so a forged marker is plain data, not a marker;
 - runs normalization, redaction and limits again;
-- verifies the structural hash when present.
+- requires and verifies the structural hash.
 
 It refuses truncated exports, because comparing them would report false changes.
+
+The SHA-256 structural hash is deterministic integrity metadata, not a signature or MAC. Anyone who can edit a snapshot can recompute it. Do not use an imported snapshot's tenant field as proof of tenant identity unless the consumer has authenticated the file through a trusted channel or an external signature scheme. `SnapshotAccess` guards accidental cross-tenant hand-overs of trusted in-memory snapshots; it does not authenticate imported files or replace authorization.
 
 **Tenancy.** The snapshot context records the tenant that is active when the snapshot is taken (per Fiber, through `TenantScope`). The differ and `SnapshotAccess` refuse cross-tenant use unless the caller authorises it explicitly.
 

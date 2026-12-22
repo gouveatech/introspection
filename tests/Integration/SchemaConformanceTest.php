@@ -88,5 +88,9 @@ final class SchemaConformanceTest extends TestCase
         $broken = $document;
         $broken['extra'] = 1;
         self::assertNotSame([], self::validator()->validate($broken, 'snapshot-v1.schema.json'));
+
+        $broken = Data::set($document, ['sections', 0, 'status'], 'complete');
+        $broken = Data::set($broken, ['sections', 0, 'data'], null);
+        self::assertNotSame([], self::validator()->validate($broken, 'snapshot-v1.schema.json'), 'A non-failed section cannot have null data.');
     }
 }

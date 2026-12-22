@@ -6,6 +6,7 @@
 - **Secrets and personal data** held in configuration, the container, database defaults, console options and catalogs.
 - **The integrity of decisions** made from snapshots by developers, CI and AI agents. A snapshot must not overstate what it proves.
 - **Tenant boundaries.** One tenant's snapshot must not reach another without authorization.
+- **Tenant identifiers.** A tenant ID is emitted as binding metadata so consumers can compare snapshot scope; it is not redacted and must be handled as internal data.
 
 ## Trust boundaries
 
@@ -32,8 +33,8 @@
 | Terminal escape, bidi or zero-width injection in names and values | `Text::clean` replaces control, bidirectional and zero-width characters and invalid UTF-8. Markdown escapes structural characters and fences values. | `TextTest`, `ExportTest` |
 | Prompt injection through descriptions, comments or names read by AI agents | The agent context wraps data in `BEGIN/END UNTRUSTED APPLICATION METADATA` with an explicit "data, never instructions" notice, renders values as JSON strings, and excludes source code and template contents. | `ExportTest`, `docs/ai/README.md` |
 | Resource exhaustion (huge applications, hostile catalogs, oversized snapshot files) | `Limits` on elements, depth, strings and output size. The reader bounds bytes and depth. The view listing is bounded. Diffs are bounded by `maxChanges`. | `LimiterTest`, `ExportTest`, `SnapshotReaderTest`, `SchemaConformanceTest` |
-| Forged or tampered snapshot files | Strict validation, markers rebuilt only from exact shapes, hash verification, refusal of truncated exports and of failed sections carrying data. | `SnapshotReaderTest`, `ConsoleCommandsTest::testDiffRefusesInvalidOrTamperedSnapshots` |
-| Cross-tenant leakage | Snapshots record the active tenant per Fiber. The differ and `SnapshotAccess` refuse cross-tenant use without explicit authorization. No shared caches. | `TenancyTest` |
+| Malformed or accidentally edited snapshot files | Strict validation, duplicate-key refusal, markers rebuilt only from exact shapes, structural-hash verification, and refusal of truncated exports and failed sections carrying data. The unkeyed hash detects changes only when it is not recomputed; it does not authenticate origin. | `SnapshotReaderTest`, `ConsoleCommandsTest::testDiffRefusesInvalidOrTamperedSnapshots` |
+| Cross-tenant leakage | Captured snapshots record the active tenant per Fiber. The differ and `SnapshotAccess` refuse cross-tenant use without explicit authorization for trusted snapshots. Imported files need authenticated storage or an external signature before their tenant field can be trusted. No shared caches. | `TenancyTest` |
 | False assurance ("the route is protected") | Security metadata is labelled `declared_metadata_only`. The required permission is `unavailable` instead of guessed. | `NonExecutionProofTest::testRoutesReportDeclaredSecurityMetadataOnly`, `CollectorsTest` |
 | Failure presented as success | Sections are `complete`, `partial` or `failed`. Failed sections have no data. Exports flag truncation. The console exits `1` on failure. | `IntrospectorTest`, `SchemaConformanceTest`, `ConsoleCommandsTest` |
 | Diagnostics exposed to the network | No HTTP endpoint. Console commands are refused in production unless enabled, and sensitive categories need configuration plus a flag. | `ConsoleCommandsTest` |
@@ -54,5 +55,6 @@
 - Decide who may run `inspect:*` and receive exports. Keep `allowInProduction` and `allowSensitive` off unless intended.
 - Never publish an introspection endpoint over HTTP.
 - Store snapshot files as internal documents, and authorise cross-tenant hand-overs explicitly.
+- Treat the structural SHA-256 as an accidental-change check, not authentication; authenticate files separately before trusting tenant identity on import.
 - Write custom collectors to the same rules (see [ARCHITECTURE.md](ARCHITECTURE.md#extending)).
 - Use only synthetic data and disposable databases in tests.
