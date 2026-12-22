@@ -149,4 +149,35 @@ final class SnapshotReaderTest extends TestCase
             self::assertStringNotContainsString('syntheticsecret', $invalid->getMessage());
         }
     }
+
+    public function testImportedMarkerReasonsAndPreviewsPassThroughRedaction(): void
+    {
+        $markerCases = [
+            [
+                'expected' => new \GouveaTech\Introspection\Model\Unavailable('[redacted:credential_assignment]'),
+                'external' => ['$status' => 'unavailable', 'reason' => 'token=synthetic-import-secret'],
+            ],
+            [
+                'expected' => new Redacted('personal_data_email'),
+                'external' => ['$status' => 'truncated', 'limit' => 'max_string_bytes', 'omitted' => 3, 'preview' => 'operator@example.invalid'],
+            ],
+        ];
+        foreach ($markerCases as $case) {
+            $expected = new \GouveaTech\Introspection\Model\Snapshot(
+                new \GouveaTech\Introspection\Model\SnapshotContext(),
+                [new \GouveaTech\Introspection\Model\Section('x', 'custom', \GouveaTech\Introspection\Model\SectionStatus::COMPLETE, $case['expected'])],
+                '2026-01-01T00:00:00Z',
+            );
+            $document = $expected->toArray();
+            $document['truncated'] = false;
+            self::assertIsArray($document['sections']);
+            self::assertIsArray($document['sections'][0]);
+            $document['sections'][0]['data'] = $case['external'];
+
+            $read = (new SnapshotReader())->fromArray($document);
+            self::assertSame($expected->structuralHash(), $read->structuralHash());
+            self::assertStringNotContainsString('synthetic-import-secret', serialize($read->toArray()));
+            self::assertStringNotContainsString('operator@example.invalid', serialize($read->toArray()));
+        }
+    }
 }

@@ -8,6 +8,7 @@ use GouveaTech\Introspection\Exception\InvalidConfigurationException;
 use GouveaTech\Introspection\Model\Literal;
 use GouveaTech\Introspection\Model\Redacted;
 use GouveaTech\Introspection\Model\Truncated;
+use GouveaTech\Introspection\Model\Unavailable;
 use GouveaTech\Introspection\Redaction\LiteralMode;
 use GouveaTech\Introspection\Redaction\RedactionPolicy;
 use GouveaTech\Introspection\Redaction\Redactor;
@@ -125,6 +126,24 @@ final class RedactionTest extends TestCase
         self::assertArrayNotHasKey('password=synthetic', $tree);
         self::assertStringNotContainsString('synthetic0123', serialize($tree));
         self::assertInstanceOf(Redacted::class, $tree['preview']);
+    }
+
+    public function testExternalMarkerReasonsAndPreviewsAreRedacted(): void
+    {
+        $tree = (new Redactor(new RedactionPolicy()))->redact([
+            'unavailable' => new Unavailable('token=synthetic-marker-secret'),
+            'redacted' => new Redacted('operator@example.invalid'),
+            'preview' => new Truncated('max_string_bytes', 4, 'operator@example.invalid'),
+        ]);
+        self::assertIsArray($tree);
+        self::assertInstanceOf(Unavailable::class, $tree['unavailable']);
+        self::assertSame('[redacted:credential_assignment]', $tree['unavailable']->reason);
+        self::assertInstanceOf(Redacted::class, $tree['redacted']);
+        self::assertSame('[redacted:personal_data_email]', $tree['redacted']->reason);
+        self::assertInstanceOf(Redacted::class, $tree['preview']);
+        self::assertSame('personal_data_email', $tree['preview']->reason);
+        self::assertStringNotContainsString('synthetic-marker-secret', serialize($tree));
+        self::assertStringNotContainsString('operator@example.invalid', serialize($tree));
     }
 
     /** @param array<mixed> $tree */

@@ -8,6 +8,8 @@ use GouveaTech\Introspection\Model\Literal;
 use GouveaTech\Introspection\Model\Marker;
 use GouveaTech\Introspection\Model\Redacted;
 use GouveaTech\Introspection\Model\Truncated;
+use GouveaTech\Introspection\Model\Unavailable;
+use GouveaTech\Introspection\Normalization\Text;
 
 /** Applies a RedactionPolicy to a normalized tree and resolves every Literal. */
 final class Redactor
@@ -28,10 +30,20 @@ final class Redactor
 
             return $rule === null ? $tree->value : new Redacted($rule);
         }
-        if ($tree instanceof Truncated && $tree->preview !== null) {
-            $rule = $this->policy->matchSecret($tree->preview);
+        if ($tree instanceof Unavailable) {
+            return new Unavailable(self::redactMarkerReason($tree->reason, $this->policy));
+        }
+        if ($tree instanceof Redacted) {
+            return new Redacted(self::redactMarkerReason($tree->reason, $this->policy));
+        }
+        if ($tree instanceof Truncated) {
+            $limit = Text::clean($tree->limit);
+            $preview = $tree->preview === null ? null : Text::clean($tree->preview);
+            if ($preview !== null && ($rule = $this->policy->matchLiteral($preview, 'truncated_preview')) !== null) {
+                return new Redacted($rule);
+            }
 
-            return $rule === null ? $tree : new Redacted($rule);
+            return new Truncated($limit, max(0, $tree->omitted), $preview);
         }
         if ($tree instanceof Marker || !is_array($tree)) {
             return $tree;
@@ -47,5 +59,13 @@ final class Redactor
         }
 
         return $result;
+    }
+
+    private static function redactMarkerReason(string $reason, RedactionPolicy $policy): string
+    {
+        $reason = Text::clean($reason);
+        $rule = $policy->matchLiteral($reason, 'marker_reason');
+
+        return $rule === null ? $reason : '[redacted:' . $rule . ']';
     }
 }
