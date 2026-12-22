@@ -1,0 +1,165 @@
+{
+    "schema": "gouveatech.introspection.snapshot",
+    "schema_version": 1,
+    "generator": {
+        "name": "gouveatech/introspection",
+        "version": "0.1.0"
+    },
+    "generated_at": "2026-12-22T00:00:00Z",
+    "structural_hash": "8d710e7d87e4635da5bb609706a7d8216ac78c8f8356595e6dbe1ea06d6d9c52",
+    "context": {
+        "label": "synthetic-app",
+        "tenant": null,
+        "scope_type": null
+    },
+    "sections": [
+        {
+            "id": "routes.http",
+            "category": "routes",
+            "status": "complete",
+            "data": {
+                "router": "gouveatech/http",
+                "route_count": 4,
+                "routes": [
+                    {
+                        "id": "GET /health",
+                        "method": "GET",
+                        "path": "/health",
+                        "name": "health",
+                        "parameters": [],
+                        "handler": {
+                            "type": "closure",
+                            "signature": {
+                                "parameters": [],
+                                "return_type": "never",
+                                "attributes": []
+                            }
+                        },
+                        "middlewares": [],
+                        "security": {
+                            "evidence": "declared_metadata_only",
+                            "authentication_middleware": "not_declared",
+                            "authorization_middleware": "not_declared",
+                            "required_permission": null
+                        },
+                        "group": {
+                            "$status": "unavailable",
+                            "reason": "groups_are_flattened_at_registration"
+                        },
+                        "registration_order": 0
+                    },
+                    {
+                        "id": "GET /customers",
+                        "method": "GET",
+                        "path": "/customers",
+                        "name": "customers.index",
+                        "parameters": [],
+                        "handler": {
+                            "type": "controller_action",
+                            "service": "GouveaTech\\Introspection\\Examples\\SyntheticApp\\Http\\Controller\\CustomerController",
+                            "method": "index"
+                        },
+                        "middlewares": [
+                            {
+                                "position": 0,
+                                "class": "GouveaTech\\Introspection\\Examples\\SyntheticApp\\Http\\Middleware\\RequireLogin"
+                            }
+                        ],
+                        "security": {
+                            "evidence": "declared_metadata_only",
+                            "authentication_middleware": "declared",
+                            "authorization_middleware": "not_declared",
+                            "required_permission": null
+                        },
+                        "group": {
+                            "$status": "unavailable",
+                            "reason": "groups_are_flattened_at_registration"
+                        },
+                        "registration_order": 1
+                    },
+                    {
+                        "id": "GET /customers/{id}",
+                        "method": "GET",
+                        "path": "/customers/{id}",
+                        "name": "customers.show",
+                        "parameters": [
+                            {
+                                "id": "id",
+                                "constraint": "[0-9]+"
+                            }
+                        ],
+                        "handler": {
+                            "type": "controller_action",
+                            "service": "GouveaTech\\Introspection\\Examples\\SyntheticApp\\Http\\Controller\\CustomerController",
+                            "method": "show"
+                        },
+                        "middlewares": [
+                            {
+                                "position": 0,
+                                "class": "GouveaTech\\Introspection\\Examples\\SyntheticApp\\Http\\Middleware\\RequireLogin"
+                            }
+                        ],
+                        "security": {
+                            "evidence": "declared_metadata_only",
+                            "authentication_middleware": "declared",
+                            "authorization_middleware": "not_declared",
+                            "required_permission": null
+                        },
+                        "group": {
+                            "$status": "unavailable",
+                            "reason": "groups_are_flattened_at_registration"
+                        },
+                        "registration_order": 2
+                    },
+                    {
+                        "id": "DELETE /customers/{id}",
+                        "method": "DELETE",
+                        "path": "/customers/{id}",
+                        "name": "customers.destroy",
+                        "parameters": [
+                            {
+                                "id": "id",
+                                "constraint": "[0-9]+"
+                            }
+                        ],
+                        "handler": {
+                            "type": "controller_action",
+                            "service": "GouveaTech\\Introspection\\Examples\\SyntheticApp\\Http\\Controller\\CustomerController",
+                            "method": "destroy"
+                        },
+                        "middlewares": [
+                            {
+                                "position": 0,
+                                "class": "GouveaTech\\Introspection\\Examples\\SyntheticApp\\Http\\Middleware\\RequireLogin"
+                            },
+                            {
+                                "position": 1,
+                                "class": "GouveaTech\\Introspection\\Examples\\SyntheticApp\\Http\\Middleware\\RequirePermission"
+                            }
+                        ],
+                        "security": {
+                            "evidence": "declared_metadata_only",
+                            "authentication_middleware": "declared",
+                            "authorization_middleware": "declared",
+                            "required_permission": {
+                                "$status": "unavailable",
+                                "reason": "required_permission_not_exposed_by_the_middleware"
+                            }
+                        },
+                        "group": {
+                            "$status": "unavailable",
+                            "reason": "groups_are_flattened_at_registration"
+                        },
+                        "registration_order": 3
+                    }
+                ],
+                "kernel_middlewares": {
+                    "$status": "unavailable",
+                    "reason": "kernel_middleware_queue_is_not_exposed_by_the_router"
+                }
+            },
+            "diagnostics": []
+        }
+    ],
+    "truncated": false
+}

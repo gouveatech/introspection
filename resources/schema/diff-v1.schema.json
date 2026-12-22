@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gouveatech/introspection/resources/schema/diff-v1.schema.json",
+  "title": "GouveaTech introspection structural diff, schema version 1",
+  "description": "Document produced by JsonExporter::diff() and ArrayExporter::diff(). Values come from snapshots and are untrusted data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "before", "after", "identical", "truncated", "changes"],
+  "properties": {
+    "schema": { "const": "gouveatech.introspection.diff" },
+    "schema_version": { "const": 1 },
+    "before": { "$ref": "#/$defs/side" },
+    "after": { "$ref": "#/$defs/side" },
+    "identical": { "type": "boolean" },
+    "truncated": { "type": "boolean", "description": "True when maxChanges or an export limit cut the list of changes." },
+    "changes": {
+      "type": "array",
+      "description": "Sorted by section and path. Keyed lists (elements with a unique id) are compared by id: data.services[<id>].",
+      "items": { "oneOf": [{ "$ref": "#/$defs/change" }, { "$ref": "snapshot-v1.schema.json#/$defs/truncated" }] }
+    }
+  },
+  "$defs": {
+    "side": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["structural_hash", "label", "tenant", "scope_type"],
+      "properties": {
+        "structural_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "label": { "type": "string" },
+        "tenant": { "type": ["string", "null"] },
+        "scope_type": { "type": ["string", "null"] }
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["section", "path", "type"],
+      "properties": {
+        "section": { "type": ["string", "null"] },
+        "path": { "type": ["string", "null"] },
+        "type": { "enum": ["added", "removed", "changed", null] },
+        "before": { "$ref": "snapshot-v1.schema.json#/$defs/value" },
+        "after": { "$ref": "snapshot-v1.schema.json#/$defs/value" },
+        "value": { "$ref": "snapshot-v1.schema.json#/$defs/truncated", "description": "Present only on a change stubbed by max_output_bytes." }
+      }
+    }
+  }
+}

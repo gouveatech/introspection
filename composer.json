@@ -1,0 +1,86 @@
+{
+  "name": "gouveatech/introspection",
+  "description": "Official read-only application introspection library of the GouveaTech PHP Framework: container, routes, MVC, database schema, PHP metadata, console commands and events, with central redaction, immutable versioned snapshots, structural diffs and JSON, Markdown and agent-context exports.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": ["introspection", "metadata", "snapshot", "schema", "routes", "container", "devtools", "ai", "framework"],
+  "homepage": "https://github.com/gouveatech/introspection",
+  "authors": [
+    {
+      "name": "Angelo Gouvea",
+      "homepage": "https://github.com/gouveatech"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/gouveatech/introspection/issues",
+    "source": "https://github.com/gouveatech/introspection",
+    "security": "https://github.com/gouveatech/introspection/security/policy"
+  },
+  "require": {
+    "php": ">=8.1 <8.6"
+  },
+  "require-dev": {
+    "gouveatech/authentication": "^0.1.1",
+    "gouveatech/authorization": "^0.1.0",
+    "gouveatech/console": "^0.1.1",
+    "gouveatech/core": "^0.1.0",
+    "gouveatech/datalayer": "^0.2.0",
+    "gouveatech/events": "^0.1.0",
+    "gouveatech/http": "^0.1.0",
+    "gouveatech/multitenant": "^0.1.0",
+    "gouveatech/mvc": "^0.1.0",
+    "gouveatech/router": "^1.0.0",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^10.5.62"
+  },
+  "suggest": {
+    "gouveatech/core": "^0.1.0 to inspect container entries, service providers, modules and the active execution scope.",
+    "gouveatech/http": "^0.1.0 to inspect the routes, handlers, constraints and middlewares of the official HTTP router.",
+    "gouveatech/router": "^1.0.0 to inspect the methods and middlewares of standalone router routes.",
+    "gouveatech/mvc": "^0.1.0 to inspect view roots, view names, layouts, components and controller actions.",
+    "gouveatech/datalayer": "^0.2.0 to inspect MySQL, PostgreSQL and SQLite schemas with fixed read-only metadata queries.",
+    "gouveatech/console": "^0.1.1 for the inspect:* commands and to inspect registered console commands.",
+    "gouveatech/events": "^0.1.0 to inspect registered event listeners.",
+    "gouveatech/multitenant": "^0.1.0 to bind snapshots to the active tenant and refuse cross-tenant comparisons.",
+    "ext-pdo_sqlite": "for SQLite schema introspection.",
+    "ext-pdo_mysql": "for MySQL schema introspection.",
+    "ext-pdo_pgsql": "for PostgreSQL schema introspection."
+  },
+  "autoload": {
+    "psr-4": {
+      "GouveaTech\\Introspection\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "GouveaTech\\Introspection\\Tests\\": "tests/",
+      "GouveaTech\\Introspection\\Examples\\SyntheticApp\\": "examples/synthetic-app/src/"
+    }
+  },
+  "scripts": {
+    "validate-metadata": "composer validate --strict",
+    "lint": "php scripts/lint.php",
+    "test": "phpunit --configuration phpunit.xml.dist --fail-on-skipped",
+    "analyse": "phpstan analyse --no-progress --memory-limit=1G",
+    "security-audit": "composer audit --locked",
+    "consumer-check": "php scripts/consumer-check.php",
+    "minimal-check": "php scripts/minimal-check.php",
+    "check": [
+      "@validate-metadata",
+      "@lint",
+      "@test",
+      "@analyse",
+      "@security-audit"
+    ]
+  },
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": {},
+    "platform-check": true,
+    "platform": {
+      "php": "8.1.0"
+    }
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
