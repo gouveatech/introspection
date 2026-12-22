@@ -4,7 +4,7 @@
 > - Done and locally proved: Form Builder audit is approved; Introspection regressions, full PHPUnit, PHPStan, lint, Composer strict/audit, consumer and minimal install pass on the pushed fixes.
 > - Closed decisions: strict snapshot imports; diagnostic messages are structural; context text is redacted; the unkeyed hash is not origin authentication.
 > - Current blocker: none. CI run `51097939024` passed 24/24 jobs on `9473ad9580500ba85ced0c7bb5873ad0c5b55090`.
-> - Next: commit and push this report, confirm the report commit CI, and release the governance reservation.
+> - Next: confirm CI on the report update and release the governance reservation.
 
 ## Verdict
 
@@ -56,7 +56,6 @@ Reflection in `AUTOLOAD` can invoke the consumer's registered autoloader, whose 
 
 - Functional correction commits: `9f4a44f7aa4712f7f8bf6ce24158f8697c4e1eb1` and `9473ad9580500ba85ced0c7bb5873ad0c5b55090` (final source SHA).
 - CI run: https://github.com/gouveatech/introspection/actions/runs/51097939024 (24/24 succeeded).
-- Report commit and final report SHA: pending.
 
 ## Independent verdict
 
