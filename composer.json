@@ -2,7 +2,7 @@
   "name": "gouveatech/introspection",
   "description": "Official read-only application introspection library of the GouveaTech PHP Framework: container, routes, MVC, database schema, PHP metadata, console commands and events, with central redaction, immutable versioned snapshots, structural diffs and JSON, Markdown and agent-context exports.",
   "type": "library",
-  "license": "MIT",
+  "license": "(MIT AND LicenseRef-GouveaTech-Source-Available-1.0)",
   "keywords": ["introspection", "metadata", "snapshot", "schema", "routes", "container", "devtools", "ai", "framework"],
   "homepage": "https://github.com/gouveatech/introspection",
   "authors": [

@@ -4,7 +4,7 @@ The official read-only introspection library of the GouveaTech PHP Framework. It
 
 It is the foundation of the future DevTools MCP server. It contains no MCP server, no model client, no code generation and no remote execution.
 
-Version: **v0.1.0**. Packagist registration is pending.
+Version: **v0.2.0**. Install with Composer: `composer require --dev gouveatech/introspection:^0.2.0`.
 
 ## What it guarantees
 
@@ -17,7 +17,7 @@ Version: **v0.1.0**. Packagist registration is pending.
 
 ## Requirements
 
-- PHP 8.1 through 8.5 and Composer 2. MIT license.
+- PHP 8.1 through 8.5 and Composer 2. Source-available license: MIT + Commons Clause 1.0 + GouveaTech Addendum 1.0.
 - No required Composer dependency besides PHP. No network access, no AI provider and no external service at runtime.
 
 Each collector needs only the package it reads:
@@ -42,7 +42,7 @@ CI proves that the core works with no optional package installed.
 After the owner registers the package on Packagist, install it as a development dependency:
 
 ~~~sh
-composer require --dev gouveatech/introspection:^0.1.0
+composer require --dev gouveatech/introspection:^0.2.0
 ~~~
 
 To run this repository's checks from a source checkout:
@@ -240,4 +240,13 @@ The database suite reads `GT_INTROSPECTION_{MYSQL,PGSQL}_DSN`, `_ADMIN_USER` and
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Starting with `v0.2.0`, this package is source-available under the MIT License,
+Commons Clause 1.0 and GouveaTech Commercial Integration and Attribution
+Addendum 1.0. The terms permit free use, modification and integration in
+commercial software and SaaS, while restricting sale of the library itself or
+a substantially equivalent derivative. Retain the included copyright,
+license and attribution notices. This combined license is not approved by the
+Open Source Initiative.
+
+The published `v0.1.0` release remains under the MIT terms distributed with
+that release. See [LICENSE](LICENSE) for the complete terms for this version.
