@@ -181,18 +181,50 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
 
-      - name: Get the pinned Code Audit release
-        run: git clone --quiet --depth 1 --branch v1.1.0 https://github.com/gouveatech/gouveatech-code-audit.git "$RUNNER_TEMP/gtaudit"
+      - name: Audit source and Git metadata
+        id: audit
+        uses: gouveatech/gouveatech-code-audit@5fd530c67ee46c16ed6e120c035c1bba04370e11
+        with:
+          config: .github/gtaudit-policy.json
+          fail-on: high
+          lang: en
+          reproducible: 'true'
+          git-range: HEAD
 
-      - name: Scan repository content
-        run: python -X utf8 "$RUNNER_TEMP/gtaudit/gtaudit.py" scan . --fail-on low
+      # The action has one threshold. Preserve low for source and high for Git metadata.
+      - name: Enforce the source audit threshold
+        shell: bash
+        env:
+          AUDIT_REPORT_DIR: ${{ steps.audit.outputs.report-directory }}
+        run: |
+          python -I - <<'PY'
+          import json
+          import os
+          from pathlib import Path
 
-      - name: Audit commit metadata
-        run: python -X utf8 "$RUNNER_TEMP/gtaudit/gtaudit.py" git-meta --range HEAD --config .github/gtaudit-policy.json --lang en
+          try:
+              report = Path(os.environ["AUDIT_REPORT_DIR"]) / "source.json"
+              counts = json.loads(report.read_bytes())["summary"]["by_severity"]
+              blocked = any(counts[level] > 0 for level in ("low", "medium", "high", "critical"))
+          except (OSError, ValueError, KeyError, TypeError):
+              print("Source audit report missing or invalid.")
+              raise SystemExit(2)
+          if blocked:
+              print("Source audit findings reached the low threshold. See the JSON artifact.")
+              raise SystemExit(1)
+          PY
+
+      - name: Retain Code Audit reports
+        if: ${{ !cancelled() && steps.audit.outputs.report-directory != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: code-audit
+          path: ${{ steps.audit.outputs.report-directory }}/*.json
+          if-no-files-found: ignore
 
   release:
     name: Publish stable GitHub release
